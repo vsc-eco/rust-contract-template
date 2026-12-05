@@ -1,0 +1,8 @@
+.DS_Store
+main.wasm
+.env
+.cache
+.config
+/target
+test/data
+test/go.sum.bak

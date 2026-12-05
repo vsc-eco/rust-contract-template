@@ -1,0 +1,5 @@
+# Pinned so the artifact is reproducible: the code CID is the hash of the wasm
+# bytes, and a different rustc emits different bytes.
+[toolchain]
+channel = "stable"
+targets = ["wasm32-unknown-unknown"]

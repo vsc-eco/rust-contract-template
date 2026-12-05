@@ -1,0 +1,24 @@
+[package]
+name = "rust-contract-template"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+# One wasm module per contract. `cdylib` is what gives us a wasm with
+# exported entrypoints and an exported `memory`.
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# No dependencies on purpose. The SDK is `#![no_std]` + `alloc` only, which is
+# what keeps the artifact around 10 KB instead of TinyGo's 90 KB. Pulling in
+# serde or similar will grow it by an order of magnitude.
+[dependencies]
+
+[profile.release]
+opt-level = "z"      # optimise for size; contract code is metered
+lto = true
+panic = "abort"      # no unwinding in wasm; mirrors tinygo -panic=trap
+codegen-units = 1
+strip = true
+overflow-checks = true   # a silent wrap in ledger math is a consensus bug
