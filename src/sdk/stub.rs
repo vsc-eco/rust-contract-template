@@ -98,6 +98,19 @@ extern "C" {
         groth16_vk: i32,
         vk_root: i32,
     ) -> i32;
+    /// drand Quicknet's scheme (`bls-unchained-g1-rfc9380`): signature a
+    /// compressed G1 point (48 bytes), public key a compressed G2 point (96
+    /// bytes) -- the MIRROR of `bls_verify` below. The domain separation tag
+    /// is fixed on the host to the RFC 9380 NUL suite and cannot be supplied
+    /// by the caller.
+    ///
+    /// ⚠️ AVAILABLE ONLY FROM CONSENSUS 0.21.0. Below that line the node does
+    /// not export it, and a module importing it CANNOT BE INSTANTIATED -- so
+    /// every entrypoint of the contract fails, not just the one that calls
+    /// this. Binding it costs nothing (the linker drops it when uncalled);
+    /// CALLING it is what pins your contract to 0.21.0.
+    #[link_name = "crypto.bls_verify_g1"]
+    pub fn bls_verify_g1(pubkey_hex: i32, msg_hex: i32, sig_hex: i32) -> i32;
     #[link_name = "crypto.bls_verify"]
     pub fn bls_verify(msg: i32, sig: i32, pubkey: i32) -> i32;
     #[link_name = "crypto.bls_verify_aggregate"]

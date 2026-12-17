@@ -156,3 +156,38 @@ pub extern "C" fn whoami(_arg: i32) -> i32 {
     );
     unsafe { sdk::abi::str_out(&out) }
 }
+
+/// Verify a drand Quicknet beacon on the host. Payload is `pubkey|msg|sig`,
+/// all hex; returns `"true"` or `"false"`.
+///
+/// ⚠️ BEHIND THE `bls-probe` FEATURE, AND OFF BY DEFAULT. `crypto.bls_verify_g1`
+/// exists only from consensus 0.21.0, and a module importing a host function
+/// the node does not have cannot be instantiated — so shipping this in the
+/// default build would make EVERY entrypoint of this contract fail on a
+/// network below 0.21.0, `entrypoint` and `sdkprobe` included. That is why it
+/// builds into its own artifact rather than into `artifacts/main.wasm`:
+///
+///   MAGI_RUST_FEATURES=bls-probe MAGI_RUST_OUT=artifacts/blsprobe.wasm ./build.sh
+///
+/// Note what the contract does NOT do: it takes the message pre-hashed. For a
+/// drand round that message is SHA-256 of the round number in 8 big-endian
+/// bytes, and a real contract must compute it from a round number it trusts —
+/// a signature proves which message was signed, never which round was meant.
+#[cfg(feature = "bls-probe")]
+#[no_mangle]
+pub extern "C" fn bls_probe(arg: i32) -> i32 {
+    let payload = unquote(unsafe { sdk::abi::str_in(arg) });
+    let mut parts = payload.split('|');
+    let (pubkey, msg, sig) = match (parts.next(), parts.next(), parts.next()) {
+        (Some(p), Some(m), Some(s)) => (p, m, s),
+        _ => sdk::abort("bls_probe: want pubkey|msg|sig"),
+    };
+    if parts.next().is_some() {
+        sdk::abort("bls_probe: want pubkey|msg|sig");
+    }
+
+    let ok = sdk::crypto::bls_verify_g1(pubkey, msg, sig);
+    let out = if ok { "true" } else { "false" };
+    sdk::log(&format!("bls_probe: {}", out));
+    unsafe { sdk::abi::str_out(out) }
+}

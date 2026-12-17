@@ -13,7 +13,6 @@ require (
 	github.com/JustinKnueppel/go-result v1.0.0 // indirect
 	github.com/agl/ed25519 v0.0.0-20200225211852-fd4d107ace12 // indirect
 	github.com/alecthomas/units v0.0.0-20240927000941-0f3dac36c52b // indirect
-	github.com/andybalholm/brotli v1.2.7 // indirect
 	github.com/benbjohnson/clock v1.3.5 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.14.2 // indirect
@@ -25,7 +24,6 @@ require (
 	github.com/btcsuite/btclog v1.0.0 // indirect
 	github.com/cespare/xxhash v1.1.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/cfoxon/jsonrpc2client v0.0.0-20221203070057-deee6c789601 // indirect
 	github.com/chebyrash/promise v0.0.0-20230709133807-42ec49ba1459 // indirect
 	github.com/consensys/bavard v0.1.13 // indirect
 	github.com/consensys/gnark-crypto v0.14.0 // indirect
@@ -164,11 +162,10 @@ require (
 	github.com/sourcegraph/conc v0.3.0 // indirect
 	github.com/spaolacci/murmur3 v1.1.0 // indirect
 	github.com/supranational/blst v0.3.13 // indirect
+	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/tinylib/msgp v1.6.3 // indirect
 	github.com/ugorji/go/codec v1.2.6 // indirect
-	github.com/valyala/bytebufferpool v1.0.0 // indirect
-	github.com/valyala/fasthttp v1.57.0 // indirect
-	github.com/vsc-eco/hivego v0.0.0-20260224180332-508b8c394435 // indirect
+	github.com/vsc-eco/hivego v0.0.0-20261211122835-637e1545e3d8 // indirect
 	github.com/whyrusleeping/cbor-gen v0.1.2 // indirect
 	github.com/whyrusleeping/go-keyspace v0.0.0-20160322163242-5b898ac5add1 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
@@ -208,6 +205,6 @@ require (
 // The node pin decides which host functions the tests can exercise. A
 // contract calling a host function this node lacks fails to INSTANTIATE, so
 // bump this when the SDK gains a binding.
-replace vsc-node => github.com/vsc-eco/go-vsc-node v0.0.0-20261129191718-7db5680b8c28
+replace vsc-node => github.com/tibfox/go-vsc-node v0.0.0-20261216220726-61f0d52336eb
 
 replace github.com/agl/ed25519 => github.com/binance-chain/edwards25519 v0.0.0-20200305024217-f36fc4b53d43

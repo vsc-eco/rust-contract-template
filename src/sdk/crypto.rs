@@ -96,6 +96,44 @@ pub fn sp1_verify_groth16(
     }
 }
 
+/// Verify a BLS12-381 signature in drand Quicknet's scheme
+/// (`bls-unchained-g1-rfc9380`). Every argument is hex.
+///
+/// * `pubkey_hex` -- the group public key, a compressed **G2** point, 96 bytes.
+/// * `msg_hex`    -- the message that was signed, raw bytes, NOT a round number.
+/// * `sig_hex`    -- the signature, a compressed **G1** point, 48 bytes.
+///
+/// Note the group assignment is the MIRROR of [`bls_verify`]: signature in G1,
+/// key in G2. Swapping them is rejected, not silently accepted. The domain
+/// separation tag is fixed on the host (`BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_`)
+/// and is never taken from the caller.
+///
+/// Returns false for a bad signature; the host aborts the contract on
+/// malformed input (wrong length, non-canonical encoding, a point off the
+/// curve or outside the prime-order subgroup, or the identity point in either
+/// argument -- the identity signature verifies against every key).
+///
+/// **This computes no hashes.** For a drand round the message is SHA-256 of
+/// the round number as 8 big-endian bytes, and your contract must build that
+/// itself from a round number it trusts: a signature proves which MESSAGE was
+/// signed, never which ROUND the caller meant.
+///
+/// ⚠️ Needs chain consensus version >= 0.21.0. See the note on
+/// [`stub::bls_verify_g1`] -- below that line the module will not instantiate
+/// at all, which takes down every entrypoint of the contract.
+///
+/// One call costs 201 RC (a 200 RC base, plus len(msg)/256).
+pub fn bls_verify_g1(pubkey_hex: &str, msg_hex: &str, sig_hex: &str) -> bool {
+    unsafe {
+        let out = str_in(stub::bls_verify_g1(
+            str_out(pubkey_hex),
+            str_out(msg_hex),
+            str_out(sig_hex),
+        ));
+        out == "true"
+    }
+}
+
 /// Verify a single BLS signature. Arguments are hex.
 ///
 /// Not present in the Go template's SDK as of 2026-12-05.

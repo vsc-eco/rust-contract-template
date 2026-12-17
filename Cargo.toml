@@ -15,6 +15,17 @@ path = "src/lib.rs"
 # serde or similar will grow it by an order of magnitude.
 [dependencies]
 
+# bls-probe adds the `bls_probe` entrypoint, which CALLS crypto.bls_verify_g1.
+# OFF BY DEFAULT ON PURPOSE: that host function exists only from consensus
+# 0.21.0, and a module importing a host function the node does not have cannot
+# be instantiated at all -- every entrypoint of the contract would fail on a
+# network below 0.21.0, not only this one. The default artifact is therefore
+# byte-identical with and without the SDK wrapper, since the linker drops an
+# uncalled import. Build the probe with:
+#   MAGI_RUST_FEATURES=bls-probe MAGI_RUST_OUT=artifacts/blsprobe.wasm ./build.sh
+[features]
+bls-probe = []
+
 [profile.release]
 opt-level = "z"      # optimise for size; contract code is metered
 lto = true
