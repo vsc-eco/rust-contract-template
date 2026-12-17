@@ -175,6 +175,33 @@ Constraints, the Rust analogues of the Go template's:
 
 ### Gotchas that cost real time
 
+**🚨 `msg.caller` is not an authorization.** It says *who* is calling, never
+*with which key*. Since go-vsc-node `f351a775` (2025-10-08) the node fills the
+caller in from `required_posting_auths` when there is no active auth, so a
+transaction signed with only a **posting** key — the low-value key users hand to
+every dApp and bot — arrives with a perfectly valid `caller()`. Every other VSC
+transaction type (transfer, withdraw, stake) still enforces active authority in
+the node; for contract calls that enforcement is **your contract's job**:
+
+```rust
+#[no_mangle]
+pub extern "C" fn transfer(arg: i32) -> i32 {
+    let caller = sdk::get_env().require_active_caller();  // aborts on posting-only
+    ...
+}
+```
+
+| method on `Env` | behaviour |
+| --- | --- |
+| `require_active_caller() -> String` | the caller, or abort. The right default for anything that writes state. |
+| `active_caller() -> Option<String>` | `None` instead of aborting. |
+| `caller_is_active() -> bool` | branch on it, or abort with your own message. |
+
+A `contract:` caller always passes: it holds no Hive keys of its own, and the
+authority of the user who began the chain was already checked by the contract
+doing the calling. Read-only entrypoints may use `caller()` freely.
+`test/active_caller_test.go` proves both directions against the pinned node.
+
 **Env keys are dotted.** `contract.id`, `block.height`, `tx.id` — not
 `contract_id` (`execution-context/execution-context.go:331-360`). Getting it
 wrong yields an empty string, not an error. Use the typed accessors on

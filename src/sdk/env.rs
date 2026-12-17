@@ -83,6 +83,76 @@ impl Env {
     pub fn intents_raw(&self) -> Option<&str> {
         json::field_raw(&self.raw, "intents")
     }
+
+    // =====================================================================
+    // Caller authority
+    // =====================================================================
+    //
+    // `msg.caller` says WHO is calling. It does NOT say WITH WHICH KEY.
+    // Since go-vsc-node f351a775 (2025-10-08, "Intercontract call (#40)")
+    // the node resolves the caller as:
+    //
+    //     if !required_auths.is_empty()         -> caller = required_auths[0]
+    //     else if !required_posting_auths.is_empty() -> caller = required_posting_auths[0]
+    //
+    // so a transaction signed with only a POSTING key — the low-value key
+    // users hand to every dApp and bot — arrives with a perfectly valid
+    // `msg.caller`. A contract that authorizes state changes on `caller()`
+    // alone lets anyone holding that key act as the user, or as the owner.
+    //
+    // Every other VSC transaction type (transfer, withdraw, stake) still
+    // enforces active authority inside the node. For contract calls that
+    // enforcement is the CONTRACT's job.
+
+    /// Whether this call carries the caller's ACTIVE authority.
+    ///
+    /// A `contract:` caller always passes: it holds no Hive keys of its own,
+    /// and the authority of the user who began the chain was already checked
+    /// by the contract that is calling. Returns false when there is no caller.
+    pub fn caller_is_active(&self) -> bool {
+        let caller = self.caller();
+        if caller.is_empty() {
+            return false;
+        }
+        if caller.starts_with("contract:") {
+            return true;
+        }
+        self.required_auths().iter().any(|a| *a == caller)
+    }
+
+    /// The caller when the call carries that caller's ACTIVE authority,
+    /// `None` when it does not.
+    ///
+    /// Unlike [`Env::require_active_caller`] this never aborts, so use it when
+    /// you want to branch on the answer or abort with your own message.
+    pub fn active_caller(&self) -> Option<String> {
+        if self.caller_is_active() {
+            Some(self.caller())
+        } else {
+            None
+        }
+    }
+
+    /// The caller, or abort. This is the right default at the top of any
+    /// entrypoint that writes state, moves value or changes ownership.
+    ///
+    /// ```ignore
+    /// let caller = sdk::get_env().require_active_caller();
+    /// ```
+    pub fn require_active_caller(&self) -> String {
+        match self.active_caller() {
+            Some(c) => c,
+            None => {
+                if self.caller().is_empty() {
+                    super::abort("caller required")
+                } else {
+                    super::abort(
+                        "active authority required: a posting-authority call cannot change contract state",
+                    )
+                }
+            }
+        }
+    }
 }
 
 /// Pull a flat `["a","b"]` array of strings out of a top-level field.

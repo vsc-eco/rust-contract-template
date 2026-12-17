@@ -134,6 +134,22 @@ pub extern "C" fn abort_me(arg: i32) -> i32 {
     sdk::abort(unquote(unsafe { sdk::abi::str_in(arg) }))
 }
 
+/// Demonstrate the ONLY safe way to authorize a state change: return the
+/// caller when the call carries that caller's active authority, and abort when
+/// it was signed with a posting key only.
+///
+/// `msg.caller` on its own is not an authorization — the node fills it in from
+/// `required_posting_auths` when no active auth is present, so a dApp holding a
+/// user's posting key would otherwise pass. See `sdk/env.rs`.
+///
+/// A template demo — in a real contract, call `require_active_caller()` at the
+/// top of every entrypoint that writes state or moves value.
+#[no_mangle]
+pub extern "C" fn authprobe(_arg: i32) -> i32 {
+    let caller = sdk::get_env().require_active_caller();
+    unsafe { sdk::abi::str_out(&caller) }
+}
+
 /// Prove the revert path reaches the host with a contract error symbol.
 #[no_mangle]
 pub extern "C" fn revert_me(arg: i32) -> i32 {
